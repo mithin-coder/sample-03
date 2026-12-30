@@ -42,6 +42,10 @@ class AlertController extends ChangeNotifier {
 
   AppSettings get settings => _settings;
   List<AlertEvent> get history => List.unmodifiable(_history);
+  int get soundAlertCount =>
+      _history.where((e) => e.type != AlertSoundType.sos).length;
+  int get sosAlertCount =>
+      _history.where((e) => e.type == AlertSoundType.sos).length;
   bool get initialized => _initialized;
   bool get isMonitoring => _isMonitoring;
   bool get micPermissionDenied => _micPermissionDenied;
