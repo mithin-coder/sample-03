@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/sos_settings.dart';
 import '../providers/alert_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/section_title.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.controller});
@@ -109,7 +110,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 20),
 
           // Alert Outputs
-          const _SectionTitle('Alert Feedback'),
+          const SectionTitle('Alert Feedback'),
           Card(
             child: Column(
               children: [
@@ -149,7 +150,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 20),
 
           // Detection Sensitivity
-          const _SectionTitle('Sound Detection Sensitivity'),
+          const SectionTitle('Sound Detection Sensitivity'),
           Card(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
@@ -190,7 +191,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 20),
 
           // One-Gesture SOS Setup
-          const _SectionTitle('One-Gesture SOS'),
+          const SectionTitle('One-Gesture SOS'),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -269,7 +270,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // Emergency Contacts
           Row(
             children: [
-              const Expanded(child: _SectionTitle('Emergency Contacts')),
+              const Expanded(child: SectionTitle('Emergency Contacts')),
               TextButton.icon(
                 onPressed: _showAddContactDialog,
                 icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
@@ -342,27 +343,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(
-        text.toUpperCase(),
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.0,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
       ),
     );
   }
