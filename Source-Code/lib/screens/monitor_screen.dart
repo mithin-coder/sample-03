@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/alert_sound.dart';
-import '../models/sos_settings.dart';
 import '../providers/alert_controller.dart';
-import '../theme/app_theme.dart';
+import '../utils/formatters.dart';
+import '../widgets/sos_action_card.dart';
+import '../widgets/sound_profile_card.dart';
+import '../widgets/status_badge.dart';
 
 class MonitorScreen extends StatelessWidget {
   const MonitorScreen({
@@ -26,7 +28,6 @@ class MonitorScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
         children: [
-          // Header
           Row(
             children: [
               Container(
@@ -54,7 +55,7 @@ class MonitorScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              _StatusBadge(isListening: isListening),
+              StatusBadge(isListening: isListening),
             ],
           ),
 
@@ -79,6 +80,7 @@ class MonitorScreen extends StatelessWidget {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Dismiss message',
                       onPressed: controller.clearSosBanner,
                       icon: Icon(Icons.close, color: colors.onErrorContainer, size: 18),
                     ),
@@ -90,7 +92,6 @@ class MonitorScreen extends StatelessWidget {
 
           const SizedBox(height: 18),
 
-          // Main Monitoring Hero Card
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -149,8 +150,6 @@ class MonitorScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-
-                // Live audio meter
                 ClipRRect(
                   borderRadius: BorderRadius.circular(999),
                   child: LinearProgressIndicator(
@@ -172,8 +171,8 @@ class MonitorScreen extends StatelessWidget {
                   children: [
                     Text(
                       isListening
-                          ? 'Level: ${(controller.soundLevel * 100).round()}%'
-                          : 'Sensitivity: ${(settings.sensitivity * 100).round()}%',
+                          ? 'Level: ${formatPercent(controller.soundLevel)}'
+                          : 'Sensitivity: ${formatPercent(settings.sensitivity)}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -182,7 +181,7 @@ class MonitorScreen extends StatelessWidget {
                     ),
                     Text(
                       isListening && controller.dominantFreqHz > 0
-                          ? '${controller.dominantFreqHz.round()} Hz'
+                          ? formatFrequencyHz(controller.dominantFreqHz)
                           : '${settings.enabledSounds.length} of 4 active',
                       style: TextStyle(
                         fontSize: 12,
@@ -206,14 +205,18 @@ class MonitorScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: controller.toggleMonitoring,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: isListening ? Colors.white : colors.primary,
-                      foregroundColor: isListening ? const Color(0xFF00695C) : colors.onPrimary,
+                  child: Semantics(
+                    button: true,
+                    label: isListening ? 'Stop listening for emergency sounds' : 'Start listening for emergency sounds',
+                    child: FilledButton.icon(
+                      onPressed: controller.toggleMonitoring,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: isListening ? Colors.white : colors.primary,
+                        foregroundColor: isListening ? const Color(0xFF00695C) : colors.onPrimary,
+                      ),
+                      icon: Icon(isListening ? Icons.stop_circle_outlined : Icons.mic_rounded),
+                      label: Text(isListening ? 'Stop Listening' : 'Start Listening'),
                     ),
-                    icon: Icon(isListening ? Icons.stop_circle_outlined : Icons.mic_rounded),
-                    label: Text(isListening ? 'Stop Listening' : 'Start Listening'),
                   ),
                 ),
               ],
@@ -222,8 +225,7 @@ class MonitorScreen extends StatelessWidget {
 
           const SizedBox(height: 16),
 
-          // One-Gesture SOS Card
-          _SosActionCard(
+          SosActionCard(
             settings: settings,
             onTriggerSos: () => controller.startSosCountdown(source: 'gesture'),
             onConfigure: onOpenSettings,
@@ -231,7 +233,6 @@ class MonitorScreen extends StatelessWidget {
 
           const SizedBox(height: 22),
 
-          // Sound profiles header
           Row(
             children: [
               Expanded(
@@ -248,7 +249,6 @@ class MonitorScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // 2x2 grid of the 4 core sound profiles
           GridView.count(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -258,7 +258,7 @@ class MonitorScreen extends StatelessWidget {
             childAspectRatio: 0.94,
             children: AlertSoundType.monitorable.map((sound) {
               final enabled = settings.enabledSounds.contains(sound);
-              return _SoundProfileCard(
+              return SoundProfileCard(
                 sound: sound,
                 enabled: enabled,
                 onToggle: () => controller.toggleSoundType(sound),
@@ -266,225 +266,39 @@ class MonitorScreen extends StatelessWidget {
               );
             }).toList(),
           ),
-        ],
-      ),
-    );
-  }
-}
 
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.isListening});
+          const SizedBox(height: 18),
 
-  final bool isListening;
-
-  @override
-  Widget build(BuildContext context) {
-    final bg = isListening ? Colors.teal.withValues(alpha: 0.16) : Colors.grey.withValues(alpha: 0.18);
-    final fg = isListening ? Colors.teal : Colors.grey;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: fg.withValues(alpha: 0.5)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: fg),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            isListening ? 'LIVE' : 'IDLE',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              color: fg,
-              letterSpacing: 0.8,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SosActionCard extends StatelessWidget {
-  const _SosActionCard({
-    required this.settings,
-    required this.onTriggerSos,
-    required this.onConfigure,
-  });
-
-  final AppSettings settings;
-  final VoidCallback onTriggerSos;
-  final VoidCallback onConfigure;
-
-  @override
-  Widget build(BuildContext context) {
-    final mode = settings.gestureMode;
-    return GestureDetector(
-      onDoubleTap: mode == SosGestureMode.doubleTap ? onTriggerSos : null,
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: AppTheme.sosRed.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppTheme.sosRed.withValues(alpha: 0.55), width: 1.5),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.sos_rounded, color: AppTheme.sosRed, size: 28),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'One-Gesture Emergency SOS',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
-                          color: AppTheme.sosRed,
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.lightbulb_outline_rounded, color: colors.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Quick Safety Tip',
+                          style: TextStyle(fontWeight: FontWeight.w800),
                         ),
-                      ),
-                      Text(
-                        '${mode.label}${settings.shakeSosEnabled ? ' • Shake enabled' : ''}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Configure SOS',
-                  onPressed: onConfigure,
-                  icon: const Icon(Icons.tune_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onLongPress: onTriggerSos,
-                    child: FilledButton.icon(
-                      onPressed: mode == SosGestureMode.doubleTap ? null : onTriggerSos,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppTheme.sosRed,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: AppTheme.sosRed.withValues(alpha: 0.8),
-                        disabledForegroundColor: Colors.white,
-                      ),
-                      icon: const Icon(Icons.emergency_rounded),
-                      label: Text(
-                        mode == SosGestureMode.doubleTap
-                            ? 'Double-Tap Card for SOS'
-                            : 'Tap or Hold for SOS',
-                      ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Keep your phone face-up on a bedside table at night so screen flashes and strong vibrations wake you immediately.',
+                          style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              settings.contacts.isEmpty
-                  ? 'No emergency contact added yet — tap the tune icon to set one up.'
-                  : 'Ready to alert ${settings.contacts.length} contact(s)${settings.includeLocation ? ' with GPS location.' : '.'}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SoundProfileCard extends StatelessWidget {
-  const _SoundProfileCard({
-    required this.sound,
-    required this.enabled,
-    required this.onToggle,
-    required this.onTest,
-  });
-
-  final AlertSoundType sound;
-  final bool enabled;
-  final VoidCallback onToggle;
-  final VoidCallback onTest;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: sound.color.withValues(alpha: enabled ? 0.16 : 0.07),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    sound.icon,
-                    color: enabled ? sound.color : colors.onSurfaceVariant,
-                    size: 22,
-                  ),
-                ),
-                const Spacer(),
-                Switch.adaptive(
-                  value: enabled,
-                  onChanged: (_) => onToggle(),
-                  activeThumbColor: sound.color,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              sound.label,
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              sound.patternLabel,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-            ),
-            const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              height: 36,
-              child: OutlinedButton.icon(
-                onPressed: onTest,
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  side: BorderSide(color: sound.color.withValues(alpha: 0.6)),
-                  foregroundColor: sound.color,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                icon: const Icon(Icons.flash_on_rounded, size: 16),
-                label: const Text('Test Alert', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
