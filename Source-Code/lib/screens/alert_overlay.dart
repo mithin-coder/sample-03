@@ -34,7 +34,10 @@ class AlertOverlay extends StatelessWidget {
     final accentFill = isBright ? Colors.black.withValues(alpha: 0.25) : type.color;
 
     return Positioned.fill(
-      child: Material(
+      child: Semantics(
+        liveRegion: true,
+        label: '${type.label} alert active. ${type.subtitle}. Tap I am safe to dismiss.',
+        child: Material(
         color: background,
         child: SafeArea(
           child: Padding(
@@ -157,6 +160,7 @@ class AlertOverlay extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }
