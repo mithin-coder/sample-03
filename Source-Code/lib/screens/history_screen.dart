@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/alert_event.dart';
 import '../models/alert_sound.dart';
 import '../providers/alert_controller.dart';
+import '../theme/app_theme.dart';
+import '../widgets/alert_history_tile.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, required this.controller});
@@ -22,15 +24,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
       'sounds' => items.where((e) => e.type != AlertSoundType.sos).toList(),
       _ => items,
     };
-  }
-
-  String _formatTime(DateTime dt) {
-    final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-    final min = dt.minute.toString().padLeft(2, '0');
-    final period = dt.hour >= 12 ? 'PM' : 'AM';
-    final day = dt.day.toString().padLeft(2, '0');
-    final month = dt.month.toString().padLeft(2, '0');
-    return '$day/$month/${dt.year}  •  $hour:$min $period';
   }
 
   @override
@@ -71,6 +64,39 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ],
             ),
           ),
+
+          // Summary stats bar
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _StatPill(
+                    label: 'Total',
+                    value: '${all.length}',
+                    color: colors.primary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _StatPill(
+                    label: 'Sounds',
+                    value: '${widget.controller.soundAlertCount}',
+                    color: AppTheme.doorbellBlue,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _StatPill(
+                    label: 'SOS',
+                    value: '${widget.controller.sosAlertCount}',
+                    color: AppTheme.sosRed,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
             child: Row(
@@ -127,59 +153,44 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
                     itemCount: items.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final event = items[index];
-                      return Card(
-                        margin: EdgeInsets.zero,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                          leading: Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              color: event.type.color.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Icon(event.type.icon, color: event.type.color),
-                          ),
-                          title: Text(
-                            event.type.label,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 2),
-                              Text(_formatTime(event.timestamp)),
-                              if (event.note != null && event.note!.isNotEmpty)
-                                Text(
-                                  event.note!,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          trailing: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: event.type.color.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              event.sourceLabel,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: event.type.color,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+                    itemBuilder: (context, index) => AlertHistoryTile(event: items[index]),
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatPill extends StatelessWidget {
+  const _StatPill({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: color),
+          ),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
           ),
         ],
       ),
