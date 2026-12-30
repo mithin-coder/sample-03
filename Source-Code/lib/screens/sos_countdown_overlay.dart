@@ -20,7 +20,10 @@ class SosCountdownOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Positioned.fill(
-      child: Material(
+      child: Semantics(
+        liveRegion: true,
+        label: 'Emergency SOS sending in $secondsLeft seconds. Tap cancel to abort.',
+        child: Material(
         color: AppTheme.sosRed.withValues(alpha: 0.96),
         child: SafeArea(
           child: Padding(
@@ -131,6 +134,7 @@ class SosCountdownOverlay extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }
